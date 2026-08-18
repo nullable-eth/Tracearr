@@ -222,7 +222,7 @@ export function createActionExecutorDeps(redis: Redis): ActionExecutorDeps {
      * Send a message to the client device.
      * Plex does not support client messaging - only Jellyfin/Emby do.
      */
-    sendClientMessage: async (sessionId, message) => {
+    sendClientMessage: async (sessionId, message, header, timeoutSeconds) => {
       // Get session with server info to determine server type
       const session = await db.query.sessions.findFirst({
         where: eq(sessions.id, sessionId),
@@ -252,7 +252,17 @@ export function createActionExecutorDeps(redis: Redis): ActionExecutorDeps {
 
       // Jellyfin/Emby use sessionKey for API calls
       if ('sendMessage' in client && typeof client.sendMessage === 'function') {
-        await client.sendMessage(session.sessionKey, message, 'Tracearr', 10000);
+        // timeout_seconds === 0 means "no auto-dismiss": omit TimeoutMs so
+        // Jellyfin web renders a persistent dialog (its toast is a fixed
+        // ~3.3s and ignores the value entirely). Absent keeps the previous
+        // default of 10 seconds for backward compatibility.
+        const resolvedTimeout = timeoutSeconds === 0 ? undefined : (timeoutSeconds ?? 10) * 1000;
+        await client.sendMessage(
+          session.sessionKey,
+          message,
+          header ?? 'Tracearr',
+          resolvedTimeout
+        );
         rulesLogger.debug('Client message sent', { sessionId, message });
       }
     },

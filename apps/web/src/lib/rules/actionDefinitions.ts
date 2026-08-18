@@ -246,6 +246,26 @@ export const ACTION_DEFINITIONS: Record<ActionType, ActionDefinition> = {
         placeholder: 'Message to display...',
         description: 'Text shown to the user',
       },
+      {
+        name: 'header',
+        label: 'Header',
+        type: 'text',
+        placeholder: 'Tracearr',
+        description: 'Title shown above the message (defaults to "Tracearr")',
+      },
+      {
+        name: 'timeout_seconds',
+        label: 'Timeout',
+        type: 'number',
+        min: 0,
+        max: 600,
+        step: 1,
+        unit: 's',
+        description:
+          'Auto-dismiss after this many seconds (default 10). ' +
+          'Set 0 for a persistent dialog on Jellyfin web that stays until dismissed. ' +
+          'TV clients show a brief toast regardless of this value.',
+      },
     ],
   },
 };
@@ -284,7 +304,7 @@ export function createDefaultAction(type: ActionType): Action {
     case 'kill_stream':
       return { type: 'kill_stream' };
     case 'message_client':
-      return { type: 'message_client', message: '' };
+      return { type: 'message_client', message: '', timeout_seconds: 10 };
     default:
       return { type: 'log_only' };
   }
